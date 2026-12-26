@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode"
 
+	"golang.org/x/text/transform"
+
 	"github.com/yetone/alma/desktop-native/internal/herdr"
 	"github.com/yetone/alma/desktop-native/internal/i18n"
 )
@@ -448,9 +450,22 @@ func hdsSnippetSpans(text, query string) []hdsMark {
 	}
 	runes := []rune(text)
 	// Fold rune by rune so indices stay in step with the text.
-	folded := make([]string, len(runes))
+	folded := make([]rune, len(runes))
+	var folder transform.Transformer
 	for i, r := range runes {
-		folded[i] = hdsFold(string(r))
+		if r <= unicode.MaxASCII {
+			folded[i] = unicode.ToLower(r)
+			continue
+		}
+		// transform.String resets the chain on each call. Reuse its buffers
+		// throughout this snippet without sharing state across searches.
+		if folder == nil {
+			folder = hdsFolder()
+		}
+		folded[i] = -1 // a removed mark or expansion cannot match a single rune
+		if f := []rune(hdsFoldWith(folder, string(r))); len(f) == 1 {
+			folded[i] = f[0]
+		}
 	}
 	on := make([]bool, len(runes))
 	for _, term := range terms {
@@ -458,7 +473,7 @@ func hdsSnippetSpans(text, query string) []hdsMark {
 		for i := 0; i+len(tr) <= len(runes); i++ {
 			ok := true
 			for k := range tr {
-				if folded[i+k] != string(tr[k]) {
+				if folded[i+k] != tr[k] {
 					ok = false
 					break
 				}

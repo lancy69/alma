@@ -5,6 +5,12 @@
 import Foundation
 
 enum BotsSidebar {
+    /// Home on phones and the dedicated face in split view open the stored
+    /// conversation. Until it resolves, use the visible Alma face's DM.
+    static func separateMainId(personalId: String?, home: Bool, entry: Bool, faceDM: String?) -> String? {
+        (home || entry) ? (personalId ?? faceDM) : faceDM
+    }
+
     /// The bots listed: the enabled ones, Alma (the main one) first; none
     /// of her when her own face already leads the strip.
     static func shownBots(_ bots: [BotProfile], hidingAlma: Bool = false) -> [BotProfile] {

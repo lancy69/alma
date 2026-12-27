@@ -71,6 +71,8 @@ class ListShapeTest {
         assertEquals("dm", BotsSidebar.separateMainId(null, home = true, entry = false, faceDM = "dm"))
         assertEquals("dm", BotsSidebar.separateMainId("old", home = false, entry = false, faceDM = "dm"))
         assertEquals(null, BotsSidebar.separateMainId("home", home = false, entry = false, faceDM = null))
+        val search = BotsSidebar.separateMainId("home", home = true, entry = false, faceDM = null, searching = true)
+        assertEquals(listOf("home"), ids(ListShape.of(l, pick(query = "Chat home", hidden = search)).filtered))
     }
 
     /** A bot's chat and a room stand on top of the list, never in it too. */

@@ -529,7 +529,7 @@ struct ThreadsView: View {
     private var separateMainId: String? {
         let dm = botsShown ? app.bots.bots.first { $0.isDefault && $0.enabled }?.dmThreadId : nil
         return BotsSidebar.separateMainId(personalId: PersonalThread.stored(for: app.pairing?.id),
-                                          home: personalHomeShown, entry: personalEntryShown, faceDM: dm)
+                                          home: personalHomeShown, entry: personalEntryShown, faceDM: dm, searching: searching)
     }
 
     private var filtered: [ChatThread] {
@@ -2744,6 +2744,7 @@ struct ThreadsView: View {
     /// Opens a chat from the list or the faces: picked beside it, pushed
     /// over it on a phone.
     private func openFromCard(_ id: String) {
+        if personalHomeShown, id == PersonalThread.stored(for: app.pairing?.id) { return openPersonal() }
         if usesSplit || Self.folds {
             var t = Transaction()
             t.disablesAnimations = true

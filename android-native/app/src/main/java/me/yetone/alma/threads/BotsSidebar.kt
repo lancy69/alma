@@ -23,8 +23,11 @@ import java.time.Instant
 object BotsSidebar {
     /** Home on phones and the dedicated face in split view open the stored
      *  conversation. Until it resolves, use the visible Alma face's DM. */
-    fun separateMainId(personalId: String?, home: Boolean, entry: Boolean, faceDM: String?): String? =
-        if (home || entry) personalId ?: faceDM else faceDM
+    fun separateMainId(personalId: String?, home: Boolean, entry: Boolean, faceDM: String?, searching: Boolean = false): String? = when {
+        searching && !entry -> null // A phone can still find its home chat by title.
+        home || entry -> personalId ?: faceDM
+        else -> faceDM
+    }
 
     /** The bots listed: the enabled ones, Alma (the main one) first; none
      *  of her when her own card is already on top of the list. */

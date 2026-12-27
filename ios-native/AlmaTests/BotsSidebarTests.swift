@@ -11,6 +11,7 @@ final class BotsSidebarTests: XCTestCase {
         XCTAssertEqual(BotsSidebar.separateMainId(personalId: nil, home: true, entry: false, faceDM: "dm"), "dm")
         XCTAssertEqual(BotsSidebar.separateMainId(personalId: "old", home: false, entry: false, faceDM: "dm"), "dm")
         XCTAssertNil(BotsSidebar.separateMainId(personalId: "main", home: false, entry: false, faceDM: nil))
+        XCTAssertNil(BotsSidebar.separateMainId(personalId: "main", home: true, entry: false, faceDM: nil, searching: true))
     }
 
     private func bot(_ id: String, enabled: Bool = true, isDefault: Bool? = nil, dm: String? = nil) -> BotProfile {

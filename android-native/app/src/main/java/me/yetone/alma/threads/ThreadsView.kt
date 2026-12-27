@@ -518,7 +518,8 @@ fun ThreadsView(app: AppModel) {
             edits = app.listEdits,
             query = query,
             layout = layout,
-            hiddenId = BotsSidebar.separateMainId(personalId, personalHome, personalEntryShown, if (botsShown) almaDM else null),
+            hiddenId = BotsSidebar.separateMainId(personalId, personalHome, personalEntryShown,
+                if (botsShown) almaDM else null, searching),
             favorites = app.pendingFavorites,
             showLeadUnread = app.showLeadChildrenInUnread,
             scope = scopeNow,
@@ -662,11 +663,18 @@ fun ThreadsView(app: AppModel) {
     // recomposed (every thread event) recomposed every visible row with it.
     val gtdLayout = layout == ThreadsLayout.Gtd
     val pickActions = remember(app) { PickActions(app) { picking = null } }
-    val actions = remember(app, wide, gtdLayout, picking) {
+    val homeId = if (personalHome) personalId else null
+    val actions = remember(app, wide, gtdLayout, picking, homeId) {
         RowActions(
             app = app,
             // Beside the list a pick opens that page alone, like iOS's sidebar selection.
-            open = { if (wide) path.set(listOf(it.id)) else path.push(it.id) },
+            open = {
+                when {
+                    it.id == homeId -> app.requestedThreadId = it.id
+                    wide -> path.set(listOf(it.id))
+                    else -> path.push(it.id)
+                }
+            },
             rename = { rename = RenameDraft.begin(it.id, it.title) },
             copyReference = ::copyReference,
             gtdLayout = gtdLayout,

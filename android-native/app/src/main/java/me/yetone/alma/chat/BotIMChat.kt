@@ -77,6 +77,8 @@ data class BotIMRow(
     val stocking: Boolean = false,
     /** The pictures and files the bubble carries. */
     val files: List<Part>,
+    /** Widgets sit below the bubble or stand alone as the whole reply. */
+    val widgets: List<Part>,
     /** The reader's own message: right-aligned, the chat's user bubble, no avatar. */
     val self: Boolean,
     /** The herdr chats a bot's reply handed work to or pointed at, drawn as
@@ -157,12 +159,13 @@ object BotIMChat {
         for (m in messages) {
             val text = visibleText(m)
             val files = files(m)
+            val widgets = if (m.role == MessageRole.Assistant) m.parts.filter { it.widgetHTML != null } else emptyList()
             val chats = if (m.role == MessageRole.Assistant) HerdrChatMade.find(m.parts) else emptyList()
             val stocking = Christmas.marked(m)
             // A voice note, or a reply read aloud, is a bubble even with no
-            // words (Discord: October); a reply that only ran `alma herdr`
-            // draws as its cards.
-            if (m.role == MessageRole.System || hidden(m) || (text.isEmpty() && files.isEmpty() && m.metadata.voice == null && chats.isEmpty() && !stocking)) {
+            // words (Discord: October). A widget or Herdr card can stand alone.
+            val hasBubble = text.isNotEmpty() || files.isNotEmpty() || m.metadata.voice != null || stocking
+            if (m.role == MessageRole.System || hidden(m) || (!hasBubble && widgets.isEmpty() && chats.isEmpty())) {
                 out.add(null)
                 continue
             }
@@ -181,6 +184,7 @@ object BotIMChat {
                     text = text,
                     stocking = stocking,
                     files = files,
+                    widgets = widgets,
                     self = m.role == MessageRole.User,
                     chats = chats,
                     author = if (m.role == MessageRole.Assistant) BotAuthorMeta.from(m.metadata.raw["botAuthor"]) else null,
@@ -315,6 +319,13 @@ fun BotIMRowView(row: BotIMRow, group: Boolean, live: Boolean = false) {
                     }
                     if (row.text.isNotEmpty() || row.stocking || row.files.isNotEmpty() || message.metadata.voice != null) {
                         IMBubble(row, group, live, Modifier.widthIn(max = bubbleMax).contextMenuAnchor(anchor).longPressMenu { menu = true })
+                    }
+                    row.widgets.forEach { part ->
+                        part.widgetHTML?.let { html ->
+                            androidx.compose.runtime.key(part.id) {
+                                Box(Modifier.widthIn(max = bubbleMax).padding(top = 6.dp)) { WidgetView(part, html) }
+                            }
+                        }
                     }
                     row.chats.forEach { Box(Modifier.padding(top = 6.dp)) { PersonalHerdrCard(it) } }
                     // The emoji put on it, under the bubble; a tap takes one off.

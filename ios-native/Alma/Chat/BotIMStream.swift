@@ -108,9 +108,8 @@ enum BotIMLayout {
         // not something the user said: the "[System: The app was restarted…"
         // text drew as the user's own bubble in a bot DM (yetone, 12-22).
         if m.isRecoveryInjected { return false }
-        // A reply that only ran `alma herdr new|send|card` still draws, as
-        // the chat's card (yetone, 12-22).
-        return m.imHasContent || !m.imHerdrChats.isEmpty
+        // A widget or a Herdr card can be the whole reply.
+        return m.imHasContent || !m.imWidgets.isEmpty || !m.imHerdrChats.isEmpty
     }
 
     /// A room's face and the gap after it.
@@ -207,11 +206,17 @@ extension ChatMessage {
         return MessageText.parse(raw, skills: metadata.slashSelectedSkills).plain.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Something to show in a messenger: words, a picture or a file.
+    /// Content for the bubble itself. Cards sit below it or stand alone.
     var imHasContent: Bool {
         // A voice note, or a reply read aloud, is a bubble even with no words
         // (Discord: October).
         !imText.isEmpty || parts.contains { $0.kind == .file } || metadata.voice != nil || Christmas.marked(self)
+    }
+
+    /// A widget is part of the bot's answer. Use the same readiness check
+    /// as a regular chat so a partial HTML document never opens.
+    var imWidgets: [Part] {
+        role == .assistant ? parts.filter { $0.widgetHTML != nil } : []
     }
 
     /// The herdr chats a bot's reply handed work to or pointed at: the line
@@ -412,6 +417,13 @@ struct BotIMRow: View {
                 bubble
                     .contentShape(.contextMenuPreview, shape)
                     .contextMenu { menu }
+            }
+            ForEach(message.imWidgets) { part in
+                if let html = part.widgetHTML {
+                    WidgetView(part: part, html: html)
+                        .frame(maxWidth: maxBubble, alignment: .leading)
+                        .padding(.top, 3)
+                }
             }
             // The herdr chats the reply handed work to, at the bubble's
             // width (the card keeps 40pt clear at its trailing edge).

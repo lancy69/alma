@@ -345,6 +345,21 @@ final class BotIMStreamTests: XCTestCase {
         XCTAssertEqual(rows.first?.side, .theirs)
     }
 
+    func testBotRepliesFollowTextSize() throws {
+        for words in ["Plain reply", "**Bold reply**"] {
+            let m = message("bot", 0, text: words)
+            let row = try XCTUnwrap(BotIMLayout.rows(for: [m], kind: .dm).first)
+            func height(_ size: DynamicTypeSize) -> CGFloat {
+                let view = BotIMRow(info: row, message: m).dynamicTypeSize(size)
+                let host = UIHostingController(rootView: view)
+                return host.sizeThatFits(in: CGSize(width: 390, height: 800)).height
+            }
+            let standard = height(.large)
+            XCTAssertGreaterThan(standard, 0)
+            XCTAssertGreaterThan(height(.xxLarge), standard, words)
+        }
+    }
+
     /// Screenshots of that reply in a bot DM bubble, light and dark, for the
     /// eye: /tmp/bot-im-md/bot-dm-markdown-{light,dark}.png on the host the
     /// simulator runs on.

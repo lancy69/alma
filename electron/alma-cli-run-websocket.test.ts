@@ -107,8 +107,7 @@ async function runCli(baseUrl: string, cli: string = packagedCliPath()) {
             env: { ...process.env, ALMA_API_URL: baseUrl },
             timeout: 30_000,
         });
-        // A prompt on argv and no piped context: send EOF instead of
-        // leaving `alma run` waiting for its ten-second stdin timeout.
+        // `alma run` reads a piped stdin first, for up to 10 seconds.
         run.child.stdin?.end();
         const { stdout, stderr } = await run;
         return { code: 0, stdout, stderr };

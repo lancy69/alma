@@ -890,6 +890,10 @@ func (a *App) hdcNotice(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, it *herd
 		a.hdcNoticeEvent(c, p, ps, it, ev)
 		return
 	}
+	if sum := strings.TrimSpace(it.Summary); sum != "" {
+		a.hdcCompacted(c, p, ps, it.ID, body, sum)
+		return
+	}
 	if len([]rune(body)) <= 80 && !strings.Contains(body, "\n") {
 		fg := p.MutedForeground.Alpha(.8)
 		ui.Row(c.Key("divider")).FillWidth().AlignItems(ui.Center).Gap(9.75).Padding(1.625, 0).Children(func() {
@@ -924,6 +928,38 @@ func (a *App) hdcNotice(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, it *herd
 		if long && b.Clicked() {
 			hdcToggle(ps, id)
 		}
+	})
+}
+
+// hdcCompacted is a compaction that wrote down its summary: the marker's line,
+// with the summary, often pages of it, under it until it is asked for.
+func (a *App) hdcCompacted(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, itemID, body, summary string) {
+	id := "notice:" + itemID
+	open := ps.open[id]
+	ui.Column(c.Key("compacted")).FillWidth().Children(func() {
+		b := ui.ButtonBase(c.Key("btn")).FillWidth().MinWidth(0).AlignItems(ui.Center).Gap(9.75).Padding(1.625, 0).Label(body)
+		fg := p.MutedForeground.Alpha(.8)
+		if b.Hovered() {
+			fg = p.Foreground
+		}
+		fg = fadeColor(b, "fg", fg, hoverDuration)
+		b.Children(func() {
+			ui.Box(c).Height(1).Grow(1).Gradient(p.Border.Alpha(0), p.Border, 90)
+			ui.Row(c).Gap(4.875).AlignItems(ui.Center).MaxWidthPercent(70).Shrink(1).Children(func() {
+				ui.Text(c, body).FontSize(11.5).TextColor(fg).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+				hdcChevron(c, "chev", open, 9.75, fg)
+			})
+			ui.Box(c).Height(1).Grow(1).Gradient(p.Border, p.Border.Alpha(0), 90)
+		})
+		if b.Clicked() {
+			hdcToggle(ps, id)
+		}
+		hdcReveal(c, "reveal", open, func() {
+			md := a.hdcMarkdown(p)
+			ui.Column(c).FillWidth().Margin(6.5, 0, 0, 0).Radius(10).Border(1, p.Border.Alpha(.6)).Padding(8.125, 11).Selectable().Children(func() {
+				markdown.View(c, summary, &md.note)
+			})
+		})
 	})
 }
 
@@ -2035,6 +2071,7 @@ func (a *App) hdcQueuedStack(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, st 
 				ui.Text(c, hdcPlural("herdr.chat.queued", "Queued", "{{count}} queued", len(queued))).FontSize(11.5).FontWeight(500).TextColor(p.MutedForeground)
 				if !leaving {
 					a.hdcQueuedSendNow(c, p, ps, queued)
+					a.hdcQueuedEdit(c, p, ps, queued)
 				}
 			})
 			row := float32(0) // how far below the first bubble the next one stood
@@ -2091,22 +2128,11 @@ func (a *App) hdcQueuedSendNow(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, q
 		ids.WriteString(q.ID)
 		ids.WriteByte(0)
 	}
-	resting := !ps.queuedSendAt.IsZero() && ps.queuedSendIDs == ids.String() && time.Since(ps.queuedSendAt) < hdcQueuedSendRest
-	ui.Text(c, "·").FontSize(11.5).TextColor(p.MutedForeground.Alpha(.6))
-	b := ui.ButtonBase(c.Key("send-now")).AlignItems(ui.Center)
-	fg := p.MutedForeground
-	if b.Hovered() && !resting {
-		fg = p.Foreground
-	}
-	fg = fadeColor(b, fgKey{}, fg, hoverDuration)
-	if resting {
-		b.Opacity(.5)
+	resting := ps.queuedTaking || !ps.queuedSendAt.IsZero() && ps.queuedSendIDs == ids.String() && time.Since(ps.queuedSendAt) < hdcQueuedSendRest
+	if resting && !ps.queuedTaking {
 		c.After(hdcQueuedSendRest - time.Since(ps.queuedSendAt))
 	}
-	b.Children(func() {
-		ui.Text(c, i18n.T("herdr.chat.sendQueuedNow", "Send now")).FontSize(11.5).FontWeight(500).TextColor(fg)
-	})
-	if !b.Clicked() || resting {
+	if !hdcQueuedAct(c, p, "send-now", i18n.T("herdr.chat.sendQueuedNow", "Send now"), resting) {
 		return
 	}
 	ps.queuedSendAt, ps.queuedSendIDs = time.Now(), ids.String()

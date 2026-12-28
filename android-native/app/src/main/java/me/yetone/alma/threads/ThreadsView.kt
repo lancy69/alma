@@ -965,6 +965,9 @@ fun ThreadsView(app: AppModel) {
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                    // The half not picked stays built beside this one: its marks rest.
+                    val chatsShown = sidebar || phoneSide == SidebarSide.Alma || draggingSide
+                    androidx.compose.runtime.CompositionLocalProvider(me.yetone.alma.design.LocalHalfShown provides chatsShown) {
                     PullToRefreshBox(
                         isRefreshing = false,
                         onRefresh = {
@@ -1049,6 +1052,7 @@ fun ThreadsView(app: AppModel) {
                             }
                         }
                     }
+                    }
                     val herdrActive = !sidebar && (phoneSide == SidebarSide.Herdr || draggingSide)
                     if (!sidebar && (herdrWarmed || herdrActive)) {
                         Box(
@@ -1062,6 +1066,7 @@ fun ThreadsView(app: AppModel) {
                                 me.yetone.alma.app.LocalApp provides app,
                                 me.yetone.alma.agents.LocalHerdrComputer provides null,
                                 LocalSidePick provides { s -> pickSide(s) },
+                                me.yetone.alma.design.LocalHalfShown provides herdrActive,
                             ) {
                                 me.yetone.alma.agents.AgentsHomeView(
                                     embeddedInPhoneHost = true,

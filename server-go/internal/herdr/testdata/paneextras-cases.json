@@ -1,7 +1,7 @@
 {
  "cases": [
   {
-   "name": "plain claude pane gets its default permission mode",
+   "name": "plain claude pane adds nothing",
    "steps": [
     {
      "pane": {
@@ -1935,6 +1935,56 @@
        "agent": "pi",
        "kind": "id",
        "value": "/s/x.jsonl"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "permission mode alone",
+   "env": {
+    "perm": {
+     "p1": "bypass"
+    }
+   },
+   "steps": [
+    {
+     "pane": {
+      "pane_id": "p1",
+      "agent": "claude",
+      "agent_status": "idle",
+      "agent_session": {
+       "agent": "claude",
+       "kind": "id",
+       "value": "s1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "permission mode after the rest",
+   "env": {
+    "perm": {
+     "p1": "ask"
+    },
+    "asks": [
+     "p1"
+    ],
+    "active": {
+     "p1": 1000000020000
+    }
+   },
+   "steps": [
+    {
+     "pane": {
+      "pane_id": "p1",
+      "agent": "claude",
+      "agent_status": "idle",
+      "agent_session": {
+       "agent": "claude",
+       "kind": "id",
+       "value": "s1"
       }
      }
     }

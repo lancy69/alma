@@ -18,7 +18,6 @@ import path from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HerdrCoreIds } from './core-ids';
 import { HerdrService } from './index';
-import { defaultPermissionModeForAgent } from './permission-mode';
 
 const TESTDATA = path.join(__dirname, '..', '..', 'server-go', 'internal', 'herdr', 'testdata');
 const GOLDEN = path.join(TESTDATA, 'paneextras-golden.jsonl');
@@ -155,11 +154,9 @@ async function runCase(c: Json, dir: string): Promise<unknown> {
         return has('piRuns', id);
     };
     s.piGoalGoesOn = (id: string) => has('piGoal', id);
-    s.subagentsRunning = (id: string) => has('subagents', id);
-    // Match the Go fixture's readers without looking for local processes
-    // or transcripts as a side effect of decorating a pane.
+    s.panePermissionMode = (id: string) => env.perm?.[id];
     s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
-    s.panePermissionMode = (_id: string, pane: { agent?: string }) => defaultPermissionModeForAgent(pane.agent);
+    s.subagentsRunning = (id: string) => has('subagents', id);
     s.sessionTitle = () => null;
     s.paneTurns.get = (id: string, session: string | null | undefined) => {
         rec(['turn', id, session ?? null]);

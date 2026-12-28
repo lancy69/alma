@@ -83,6 +83,10 @@ func runPaneExtrasCase(t *testing.T, c *jsonx.Object, dir string) any {
 	has := func(k, id string) bool { return swIn(env.Val(k), id) }
 	at := func(k, id string) any { return routeField(env, k, id) }
 	x := &PaneExtras{
+		PermissionMode: func(_ string, p *jsonx.Object) string {
+			agent, _ := p.Val("agent").(string)
+			return DefaultPermissionModeForAgent(agent)
+		},
 		Asleep: asleep,
 		HeldPi: func(id string) (string, bool) {
 			s, ok := at("held", id).(string)

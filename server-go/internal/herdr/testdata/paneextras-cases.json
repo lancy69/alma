@@ -1,7 +1,7 @@
 {
  "cases": [
   {
-   "name": "plain claude pane adds nothing",
+   "name": "plain claude pane gets its default permission mode",
    "steps": [
     {
      "pane": {

@@ -103,10 +103,14 @@ async function fakeAlmaServer(onUpgrade: 'serve' | 'destroy'): Promise<string> {
 
 async function runCli(baseUrl: string, cli: string = packagedCliPath()) {
     try {
-        const { stdout, stderr } = await execFileAsync(process.execPath, [cli, 'run', '-m', 'test:model', 'hi'], {
+        const run = execFileAsync(process.execPath, [cli, 'run', '-m', 'test:model', 'hi'], {
             env: { ...process.env, ALMA_API_URL: baseUrl },
             timeout: 30_000,
         });
+        // A prompt on argv and no piped context: send EOF instead of
+        // leaving `alma run` waiting for its ten-second stdin timeout.
+        run.child.stdin?.end();
+        const { stdout, stderr } = await run;
         return { code: 0, stdout, stderr };
     } catch (err) {
         const e = err as { code?: number; stderr?: string; stdout?: string };

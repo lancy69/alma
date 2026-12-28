@@ -127,16 +127,14 @@ func runPaneSourcesCase(t *testing.T, c *jsonx.Object, dir string) any {
 			statuses = append(statuses, ch)
 		}
 	}
-	rt := &Runtime{Sleep: sleep, o: RuntimeOptions{Home: home}}
 	src = NewPaneSources(PaneSourcesOptions{
-		PermissionMode: rt.panePermissionMode,
-		Home:           home,
-		Getenv:         func(k string) string { return vars[k] },
-		GOOS:           "darwin",
-		Call:           answer(read),
-		CallDirect:     answer(procs),
-		HasCore:        jsonx.Truthy(c.Val("core")),
-		Sleep:          sleep,
+		Home:       home,
+		Getenv:     func(k string) string { return vars[k] },
+		GOOS:       "darwin",
+		Call:       answer(read),
+		CallDirect: answer(procs),
+		HasCore:    jsonx.Truthy(c.Val("core")),
+		Sleep:      sleep,
 		Redecorate: func() {
 			if snap, changed, changes, ok := state.Redecorate(clock); ok {
 				sent(snap, changed, changes)
@@ -205,7 +203,6 @@ func runPaneSourcesCase(t *testing.T, c *jsonx.Object, dir string) any {
 			return func() { *stopped = true }
 		},
 	})
-	rt.Sources = src
 	state.PaneExtras = src.Extras
 
 	write := func(files *jsonx.Object, ago float64) {

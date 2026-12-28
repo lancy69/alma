@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../channels/channel-mapping', () => {
-    const mapping = () => ({ platform: 'weixin', chatId: 'wx-1', userId: 'wx-1' });
-    return { channelMappingService: { getMappingByThreadId: mapping, getAnyMappingByThreadId: mapping } };
-});
+vi.mock('../channels/channel-mapping', () => ({
+    channelMappingService: {
+        getMappingByThreadId: () => ({ platform: 'weixin', chatId: 'wx-1' }),
+        getAnyMappingByThreadId: () => ({ platform: 'weixin', chatId: 'wx-1' }),
+    },
+}));
 
 import { bashTool } from './bash';
 import { toolHooksContext } from './toolHooks';

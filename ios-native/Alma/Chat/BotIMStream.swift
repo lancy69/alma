@@ -60,12 +60,14 @@ enum BotIMLayout {
             let side: Side = m.role == .user ? .mine : .theirs
             let author: BotAuthorMeta? = side == .mine ? nil : BotAuthorMeta(m.metadata.raw["botAuthor"])
             // Who is talking: you, or the bot that wrote this turn. Two bots
-            // in a room are two senders, so their bubbles never group.
+            // in a room are two senders, so their bubbles never group; nor do
+            // one bot's from two models, as the group's head names one.
             let sender: String
             if side == .mine {
                 sender = "you"
             } else if let author {
                 sender = "bot:" + (author.botId.isEmpty ? author.name : author.botId)
+                    + (kind == .room ? "\n" + (author.ran ?? "") : "")
             } else {
                 sender = "bot:"
             }
@@ -108,8 +110,9 @@ enum BotIMLayout {
         // not something the user said: the "[System: The app was restarted…"
         // text drew as the user's own bubble in a bot DM (yetone, 12-22).
         if m.isRecoveryInjected { return false }
-        // A widget or a Herdr card can be the whole reply.
-        return m.imHasContent || !m.imWidgets.isEmpty || !m.imHerdrChats.isEmpty
+        // A reply that only ran `alma herdr new|send|card` or emitted a
+        // widget card still draws (yetone, 12-22).
+        return m.imHasContent || !m.imHerdrChats.isEmpty || !m.imWidgets.isEmpty
     }
 
     /// A room's face and the gap after it.
@@ -206,17 +209,11 @@ extension ChatMessage {
         return MessageText.parse(raw, skills: metadata.slashSelectedSkills).plain.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Content for the bubble itself. Cards sit below it or stand alone.
+    /// Something to show in a messenger: words, a picture or a file.
     var imHasContent: Bool {
         // A voice note, or a reply read aloud, is a bubble even with no words
         // (Discord: October).
         !imText.isEmpty || parts.contains { $0.kind == .file } || metadata.voice != nil || Christmas.marked(self)
-    }
-
-    /// A widget is part of the bot's answer. Use the same readiness check
-    /// as a regular chat so a partial HTML document never opens.
-    var imWidgets: [Part] {
-        role == .assistant ? parts.filter { $0.widgetHTML != nil } : []
     }
 
     /// The herdr chats a bot's reply handed work to or pointed at: the line
@@ -226,6 +223,12 @@ extension ChatMessage {
     /// main conversation, now Alma's DM, lost them).
     var imHerdrChats: [HerdrChatMade] {
         role == .assistant ? HerdrChatMade.find(in: parts) : []
+    }
+
+    /// Finished interactive HTML cards emitted by the bot (widgetRenderer or
+    /// `alma send widget`), drawn under its bubble.
+    var imWidgets: [Part] {
+        role == .assistant ? parts.filter { $0.widgetHTML != nil } : []
     }
 }
 
@@ -408,22 +411,26 @@ struct BotIMRow: View {
     private var bubbleColumn: some View {
         VStack(alignment: info.side == .mine ? .trailing : .leading, spacing: 3) {
             if info.kind == .room, info.groupHead, let author = info.author, !author.name.isEmpty {
-                Text(author.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.Text.secondary)
-                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(author.name)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.Text.secondary)
+                        .layoutPriority(1)
+                    // The harness and the model it was written with: a room
+                    // said only who (X: @ycyc0421).
+                    if let ran = author.ran {
+                        Text(ran)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.Text.tertiary)
+                    }
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
             }
             if message.imHasContent {
                 bubble
                     .contentShape(.contextMenuPreview, shape)
                     .contextMenu { menu }
-            }
-            ForEach(message.imWidgets) { part in
-                if let html = part.widgetHTML {
-                    WidgetView(part: part, html: html)
-                        .frame(maxWidth: maxBubble, alignment: .leading)
-                        .padding(.top, 3)
-                }
             }
             // The herdr chats the reply handed work to, at the bubble's
             // width (the card keeps 40pt clear at its trailing edge).
@@ -431,6 +438,14 @@ struct BotIMRow: View {
                 PersonalHerdrCard(made: chat)
                     .frame(width: maxBubble.map { $0 + 40 })
                     .padding(.top, 3)
+            }
+            // Interactive artifact cards (widgetRenderer / `alma send widget`).
+            ForEach(message.imWidgets) { part in
+                if let html = part.widgetHTML {
+                    WidgetView(part: part, html: html)
+                        .frame(width: maxBubble.map { $0 + 36 })
+                        .padding(.top, 4)
+                }
             }
             // The emoji put on it, under the bubble; a tap takes one off.
             ReactionChips(message: message, alignment: info.side == .mine ? .trailing : .leading)

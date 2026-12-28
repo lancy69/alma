@@ -136,10 +136,11 @@ async function runCase(c: Json, dir: string): Promise<unknown> {
         rec(['lsof', args]);
         return String(env.lsof ?? '');
     };
-    s.core = c.core ? { agentProcesses: () => new Map(), permissionMode: () => undefined, claudeSettingsPerm: () => undefined } : null;
-    // PaneSourcesOptions.EnableHealth is off in the Go fixture.
-    s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
+    s.core = c.core ? { agentProcesses: () => new Map() } : null;
     s.coreIds = null;
+    // Read files and screens of their own, and have tests of their own.
+    s.panePermissionMode = () => undefined;
+    s.paneHealthOf = () => ({ limit: null, disc: null, bareShell: false });
     s.claudeConfigDirsNow = () => {
         rec(['claudeDirs']);
         return ((env.claudeDirs ?? []) as string[]).map(d => path.join(dir, d));
